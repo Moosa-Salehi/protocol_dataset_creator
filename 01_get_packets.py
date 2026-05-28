@@ -207,7 +207,7 @@ def main():
     
     print(f"[*] Starting extraction for {len(pcaps)} files...")
     
-    with concurrent.futures.ProcessPoolExecutor(max_workers=4) as executor:
+    with concurrent.futures.ProcessPoolExecutor(max_workers=10) as executor:
         executor.map(process_pcap, pcaps)
     
     print("[+] All Done.")
