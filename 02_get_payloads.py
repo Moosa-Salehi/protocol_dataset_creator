@@ -162,10 +162,11 @@ def process_layered_file(input_path, output_path):
         print(f" -> Safely filtered out: {skipped_retransmissions} duplicate TCP retransmissions.")
 
 def process_single_json(filename):
+    input_path = os.path.join(PACKETS_DIR, filename)
     output_path = os.path.join(PAYLOADS_DIR, filename)
     if os.path.exists(output_path):
         return # already exists.
-    process_layered_file(filename, output_path)
+    process_layered_file(input_path, output_path)
 
 def main():
     if not os.path.exists(PAYLOADS_DIR): os.makedirs(PAYLOADS_DIR)
@@ -175,7 +176,7 @@ def main():
         print(f"No files in {PACKETS_DIR}")
         return
     
-    with ProcessPoolExecutor(max_workers=4) as executor:
+    with ProcessPoolExecutor(max_workers=10) as executor:
         futures = [executor.submit(process_single_json, f) for f in jsons]
         for future in futures:
             try:
