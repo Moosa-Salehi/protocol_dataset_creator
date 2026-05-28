@@ -83,7 +83,7 @@ def extract_with_metadata(pcap_path, protos):
     proc = subprocess.Popen(
         cmd,
         stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
         text=True
     )
 
@@ -176,12 +176,12 @@ def extract_with_metadata(pcap_path, protos):
                 "metadata": metadata,
             })
 
-    stderr = proc.stderr.read() # type: ignore
+    # stderr = proc.stderr.read() # type: ignore
     proc.wait()
 
-    if stderr.strip():
-        print("[!] TShark stderr:")
-        print(stderr)
+    # if stderr.strip():
+    #     print("[!] TShark stderr:", flush=True)
+    #     print(stderr, flush=True)
 
     return out
 
@@ -189,15 +189,16 @@ def process_pcap(filename):
     input_path = os.path.join(INPUT_DIR, filename)
     packets_path = os.path.join(PACKETS_DIR, f"{filename}.json")
     if os.path.exists(packets_path):
-        print(f"[!] Skipped: {filename} (packets already exists)")
+        print(f"[!] Skipped: {filename} (packets already exists)", flush=True)
         return
     try:
+        # print(f"[+] Extracted Started: {filename}", flush=True)
         data = extract_with_metadata(input_path, TARGET_PROTOCOLS)
         with open(packets_path, "w") as f:
             json.dump(data, f, indent=4)
-        print(f"[+] Extracted {len(data)} packets from {filename}")
+        print(f"[+] Extracted {len(data)} packets from {filename}", flush=True)
     except subprocess.CalledProcessError as e:
-        print(f"[-] Error processing {filename}: {e}")
+        print(f"[-] Error processing {filename}: {e}", flush=True)
 
 def main():
     if not os.path.exists(PACKETS_DIR):
@@ -207,8 +208,16 @@ def main():
     
     print(f"[*] Starting extraction for {len(pcaps)} files...")
     
-    with concurrent.futures.ProcessPoolExecutor(max_workers=10) as executor:
-        executor.map(process_pcap, pcaps)
+    with concurrent.futures.ProcessPoolExecutor(max_workers=min(4, os.cpu_count() or 1)) as executor:
+        futures = {executor.submit(process_pcap, pcap): pcap for pcap in pcaps}
+
+        for future in concurrent.futures.as_completed(futures):
+            try:
+                future.result()
+                # print(f"[+] Done: {pcap}")
+            except Exception as e:
+                pass
+                # print(f"[!] Failed: {pcap}: {e}")
     
     print("[+] All Done.")
 

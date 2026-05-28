@@ -176,7 +176,7 @@ def main():
         print(f"No files in {PACKETS_DIR}")
         return
     
-    with ProcessPoolExecutor(max_workers=10) as executor:
+    with ProcessPoolExecutor(max_workers=min(4, os.cpu_count() or 1)) as executor:
         futures = [executor.submit(process_single_json, f) for f in jsons]
         for future in futures:
             try:
