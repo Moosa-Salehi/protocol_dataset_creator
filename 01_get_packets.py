@@ -2,6 +2,7 @@ import subprocess, os, json, concurrent.futures, multiprocessing
 
 INPUT_DIR = "../pcaps/" # change this to the folder that contains pcaps.
 PACKETS_DIR = "./packets/"
+COUNTS_FILE = "01_protocol_counts.json"
 MAX_PACKETS_PER_PROTOCOL = 400000
 
 # these must match the filter_name of protocols in tshark.
@@ -237,8 +238,22 @@ def main():
     
     print(f"[*] Starting extraction for {len(pcaps)} files...")
 
+    # Load initial counts if file exists
+    initial_counts = {proto: 0 for proto in TARGET_PROTOCOLS}
+    if os.path.exists(COUNTS_FILE):
+        try:
+            with open(COUNTS_FILE, "r") as f:
+                loaded = json.load(f)
+                # update initial counts with loaded data if proto exists in TARGET_PROTOCOLS
+                for p, c in loaded.items():
+                    if p in initial_counts:
+                        initial_counts[p] = c
+            print(f"[*] Loaded existing counts from {COUNTS_FILE}")
+        except Exception as e:
+            print(f"[!] Warning: Could not load {COUNTS_FILE}: {e}")
+
     with multiprocessing.Manager() as manager:
-        shared_counts = manager.dict({proto: 0 for proto in TARGET_PROTOCOLS})
+        shared_counts = manager.dict(initial_counts)
         shared_lock = manager.RLock()
 
         with concurrent.futures.ProcessPoolExecutor(
@@ -259,6 +274,14 @@ def main():
         final_counts = dict(shared_counts)
         print("[*] Final per-protocol counts:", flush=True)
         print(json.dumps(final_counts, indent=4), flush=True)
+
+        # Save final counts to JSON file
+        try:
+            with open(COUNTS_FILE, "w") as f:
+                json.dump(final_counts, f, indent=4)
+            print(f"[*] Saved counts to {COUNTS_FILE}")
+        except Exception as e:
+            print(f"[-] Error saving {COUNTS_FILE}: {e}")
     
     print("[+] All Done.")
 
