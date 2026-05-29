@@ -16,6 +16,76 @@ def integrate_payloads():
     unique_data = defaultdict(set)
     total_raw_count = 0
 
+    # Protocol normalization:
+    # - Merge multiple dissector names that represent the same "real" protocol family (e.g., pn_rt/pn_io/pn_dcp -> PROFINET)
+    # - Rename output protocol labels to real names (e.g., zbee_zcl -> ZigBee)
+    PROTOCOL_GROUPS = {
+        # PROFINET family
+        "pn_rt": "PROFINET",
+        "pn_io": "PROFINET",
+        "pn_dcp": "PROFINET",
+
+        # Ethernet POWERLINK family
+        "epl": "Ethernet POWERLINK",
+        "epl_v1": "Ethernet POWERLINK",
+
+        # EtherNet/IP family (CIP over Ethernet)
+        "enip": "EtherNet/IP",
+        "cip": "CIP",
+        "cipsafety": "CIP",
+
+        # IEC 61850 family
+        "mms": "IEC 61850 MMS",
+        "goose": "IEC 61850 GOOSE",
+        "sv": "IEC 61850 Sampled Values",
+
+        # Modbus family
+        "mbtcp": "Modbus",
+        "mbrtu": "Modbus",
+
+        # IEC 60870 family
+        "iec60870_101": "IEC 60870-5-101",
+        "iec60870_104": "IEC 60870-5-104",
+
+        # ZigBee family
+        "zbee_zcl": "ZigBee",
+
+        # BACnet family
+        "bacnet": "BACnet",
+        "mstp": "BACnet",
+
+        # CAN family
+        "can": "CAN",
+        "canopen": "CAN",
+
+        # EtherCAT family
+        "ecatf": "EtherCAT",
+        "ecat_mailbox": "EtherCAT",
+
+        # DeviceNet
+        "devicenet": "DeviceNet",
+
+        # DNP3
+        "dnp3": "DNP3",
+
+        # OPC UA
+        "opcua": "OPC UA",
+
+        # S7
+        "s7comm": "S7comm",
+
+        # HART-IP
+        "hart_ip": "HART-IP",
+    }
+
+    def normalize_protocol(proto: str) -> str:
+        if proto is None:
+            return proto
+        p = str(proto).strip()
+        if not p:
+            return proto
+        return PROTOCOL_GROUPS.get(p, p)
+
     # 1. Extraction & Deduplication
     if not os.path.exists(PAYLOADS_DIR):
         print(f"[!] Error: {PAYLOADS_DIR} not found.")
@@ -32,6 +102,7 @@ def integrate_payloads():
                 for msg in messages:
                     total_raw_count += 1
                     proto = msg['protocol']
+                    proto = normalize_protocol(proto)
                     payload = msg['payload_hex']
                     # Filter by length (hex string length is 2x byte length)
                     if len(payload) >= (MIN_PAYLOAD_LEN * 2):
