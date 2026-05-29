@@ -1,0 +1,34 @@
+============================================================
+PHASE 1: RAW DATA & DEDUPLICATION (Sorted by Count)
+Protocol                  | Unique Payloads
+------------------------------------------------------------
+Modbus                    | 275632         
+CIP                       | 230782         
+IEC 60870-5-104           | 192683         
+IEC 61850 GOOSE           | 177400         
+BACnet                    | 100105         
+S7comm                    | 48774          
+IEC 61850 MMS             | 5070           
+DNP3                      | 3160           
+HART-IP                   | 2697           
+EtherNet/IP               | 1469           
+EtherCAT                  | 1087           
+OPC UA                    | 436            
+ZigBee                    | 190            
+IEC 61850 Sampled Values  | 30             
+PROFINET                  | 26             
+Ethernet POWERLINK        | 25             
+
+============================================================
+PHASE 2: FINAL DATASET (Min: 10000, Max: 200000)
+Protocol                  | Final Count    
+------------------------------------------------------------
+Modbus                    | 200000         
+CIP                       | 200000         
+IEC 60870-5-104           | 192683         
+IEC 61850 GOOSE           | 177400         
+BACnet                    | 100105         
+S7comm                    | 48774          
+------------------------------------------------------------
+TOTAL SAMPLES IN INTEGRATED DATASET: 918962
+============================================================
