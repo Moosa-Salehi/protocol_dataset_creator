@@ -5,8 +5,8 @@ from collections import defaultdict
 
 # --- Configuration ---
 PAYLOADS_DIR = "./payloads/"
-OUTPUT_FILE = "03_dataset.json"
-STATS_FILE = "03_dataset_info.txt"
+OUTPUT_FILE = "dataset.json"
+STATS_FILE = "dataset_info.txt"
 
 MIN_PAYLOAD_LEN = 4        # Bytes (Filter out tiny packets)
 MIN_PER_PROTOCOL = 100     # Prune protocols with fewer than this many unique samples

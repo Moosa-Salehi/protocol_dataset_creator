@@ -154,8 +154,8 @@ python 03_integrate_payloads.py
 This script reads all JSON files from `payloads/` and creates:
 
 ```text
-03_dataset.json       # Final shuffled dataset
-03_dataset_info.txt   # Dataset statistics report
+dataset.json       # Final shuffled dataset
+dataset_info.txt   # Dataset statistics report
 ```
 
 Integration rules:
@@ -194,8 +194,8 @@ Common settings:
   - `PAYLOADS_DIR = "./payloads/"`
 - `03_integrate_payloads.py`
   - `PAYLOADS_DIR = "./payloads/"`
-  - `OUTPUT_FILE = "03_dataset.json"`
-  - `STATS_FILE = "03_dataset_info.txt"`
+  - `OUTPUT_FILE = "dataset.json"`
+  - `STATS_FILE = "dataset_info.txt"`
   - `MIN_PAYLOAD_LEN = 4`
   - `MIN_PER_PROTOCOL = 100`
   - `MAX_PER_PROTOCOL = 200000`

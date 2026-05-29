@@ -1,6 +1,6 @@
 import subprocess, os, json, concurrent.futures, multiprocessing
 
-INPUT_DIR = "../pcaps/"
+INPUT_DIR = "../pcaps/" # change this to the folder that contains pcaps.
 PACKETS_DIR = "./packets/"
 MAX_PACKETS_PER_PROTOCOL = 400000
 
