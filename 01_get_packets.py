@@ -1,7 +1,8 @@
-import subprocess, os, json, concurrent.futures
+import subprocess, os, json, concurrent.futures, multiprocessing
 
 INPUT_DIR = "../pcaps/"
 PACKETS_DIR = "./packets/"
+MAX_PACKETS_PER_PROTOCOL = 400000
 
 # these must match the filter_name of protocols in tshark.
 # these are industrial protocols:
@@ -35,6 +36,9 @@ TARGET_PROTOCOLS = (
     "zbee_zcl",       # ZigBee ZCL
 )
 
+GLOBAL_PROTOCOL_COUNTS = None
+GLOBAL_PROTOCOL_LOCK = None
+
 def first(val):
     if isinstance(val, list):
         return val[0] if val else None
@@ -63,6 +67,12 @@ def has_nested_field(layers, section, field):
     if field in layers:
         return True
     return False
+
+def _all_protocols_capped(protos):
+    for p in protos:
+        if GLOBAL_PROTOCOL_COUNTS.get(p, 0) < MAX_PACKETS_PER_PROTOCOL: # type: ignore
+            return False
+    return True
 
 def extract_with_metadata(pcap_path, protos):
     protos = [p.lower() for p in protos]
@@ -171,10 +181,24 @@ def extract_with_metadata(pcap_path, protos):
         }
 
         if found_proto != "unknown" and frame_raw:
-            out.append({
-                "protocol": found_proto,
-                "metadata": metadata,
-            })
+            allowed = False
+            if GLOBAL_PROTOCOL_COUNTS is not None and GLOBAL_PROTOCOL_LOCK is not None:
+                with GLOBAL_PROTOCOL_LOCK:
+                    if GLOBAL_PROTOCOL_COUNTS.get(found_proto, 0) < MAX_PACKETS_PER_PROTOCOL:
+                        GLOBAL_PROTOCOL_COUNTS[found_proto] = GLOBAL_PROTOCOL_COUNTS.get(found_proto, 0) + 1
+                        allowed = True
+            if allowed:
+                out.append({
+                    "protocol": found_proto,
+                    "metadata": metadata,
+                })
+
+        if GLOBAL_PROTOCOL_COUNTS is not None and GLOBAL_PROTOCOL_LOCK is not None:
+            stop_now = False
+            with GLOBAL_PROTOCOL_LOCK:
+                stop_now = _all_protocols_capped(protos)
+            if stop_now:
+                break
 
     # stderr = proc.stderr.read() # type: ignore
     proc.wait()
@@ -200,6 +224,11 @@ def process_pcap(filename):
     except subprocess.CalledProcessError as e:
         print(f"[-] Error processing {filename}: {e}", flush=True)
 
+def _init_globals_for_pool(shared_counts, shared_lock):
+    global GLOBAL_PROTOCOL_COUNTS, GLOBAL_PROTOCOL_LOCK
+    GLOBAL_PROTOCOL_COUNTS = shared_counts
+    GLOBAL_PROTOCOL_LOCK = shared_lock
+
 def main():
     if not os.path.exists(PACKETS_DIR):
         os.makedirs(PACKETS_DIR)
@@ -207,17 +236,29 @@ def main():
     pcaps = [f for f in os.listdir(INPUT_DIR) if f.endswith(('.pcap', '.pcapng'))]
     
     print(f"[*] Starting extraction for {len(pcaps)} files...")
-    
-    with concurrent.futures.ProcessPoolExecutor(max_workers=min(4, os.cpu_count() or 1)) as executor:
-        futures = {executor.submit(process_pcap, pcap): pcap for pcap in pcaps}
 
-        for future in concurrent.futures.as_completed(futures):
-            try:
-                future.result()
-                # print(f"[+] Done: {pcap}")
-            except Exception as e:
-                pass
-                # print(f"[!] Failed: {pcap}: {e}")
+    with multiprocessing.Manager() as manager:
+        shared_counts = manager.dict({proto: 0 for proto in TARGET_PROTOCOLS})
+        shared_lock = manager.RLock()
+
+        with concurrent.futures.ProcessPoolExecutor(
+            max_workers=min(4, os.cpu_count() or 1),
+            initializer=_init_globals_for_pool,
+            initargs=(shared_counts, shared_lock),
+        ) as executor:
+            futures = {executor.submit(process_pcap, pcap): pcap for pcap in pcaps}
+
+            for future in concurrent.futures.as_completed(futures):
+                try:
+                    future.result()
+                    # print(f"[+] Done: {pcap}")
+                except Exception as e:
+                    pass
+                    # print(f"[!] Failed: {pcap}: {e}")
+
+        final_counts = dict(shared_counts)
+        print("[*] Final per-protocol counts:", flush=True)
+        print(json.dumps(final_counts, indent=4), flush=True)
     
     print("[+] All Done.")
 

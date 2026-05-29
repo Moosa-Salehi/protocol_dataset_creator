@@ -40,6 +40,8 @@ Verify TShark is available:
 tshark --version
 ```
 
+This project used `TShark 4.2.2` and Python 3.12.
+
 ## Supported Protocols
 
 `01_get_packets.py` searches for packets matching these TShark display-filter names:
@@ -90,6 +92,7 @@ This script:
 - runs TShark with TCP stream reassembly and IP defragmentation enabled.
 - filters packets by the supported protocol list.
 - writes one JSON file per capture into `packets/`.
+- it extracts packets up to specified packet number per protocol.
 
 Output files are named like:
 
@@ -184,6 +187,7 @@ Common settings:
 - `01_get_packets.py`
   - `INPUT_DIR = "../pcaps/"`
   - `PACKETS_DIR = "./packets/"`
+  - `MAX_PACKETS_PER_PROTOCOL = 400000`
   - `TARGET_PROTOCOLS = (...)`
 - `02_get_payloads.py`
   - `PACKETS_DIR = "./packets/"`
@@ -199,8 +203,6 @@ Common settings:
 Edit these constants if your directory layout or balancing thresholds differ.
 
 ## TShark Installation
-
-This project used `TShark 4.2.2`.
 
 ### Ubuntu / Debian
 ```
@@ -227,7 +229,7 @@ brew install wireshark
 ```
 Install Wireshark from:
 https://www.wireshark.org/download.html
-Ensure `tshark.exe` is available in your system `PATH`.
+Ensure `tshark.exe` is available in your system `PATH`. Its here: `C:\Program Files\Wireshark\tshark.exe`
 ```
 
 ## Notes
